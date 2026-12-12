@@ -53,6 +53,7 @@ import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-
 import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { ModelSelect } from './vendor/model/client/ModelSelect.tsx'
 import type { ModelLabelOwner, ModelSelectInjected } from './vendor/model/client/slots.ts'
+import { observeComposition } from './vendor/primitives/keyboard-composition.ts'
 import { useDismissBehindModal } from './vendor/primitives/useDismissBehindModal.ts'
 import { overlayTopMargin } from './vendor/primitives/overlay-top-margin.ts'
 import { CODEX_PROVIDER, codexSpeedChoices, effectiveCodexSpeed, type CodexSpeed, type CodexSpeedMode, type CodexSpeedState } from './model-extras-codex.ts'
@@ -153,6 +154,7 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const rowsRef = useRef<HTMLDivElement | null>(null)
   const providerRowsRef = useRef<HTMLDivElement | null>(null)
+  const composition = useRef<ReturnType<typeof observeComposition> | null>(null)
   const itemRef = useRef<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
   const [place, setPlace] = useState<CSSProperties | null>(null)
@@ -217,11 +219,15 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
   useDismissBehindModal(buttonRef, shown, dismiss)
   useEffect(() => {
     if (!shown) return
+    const observer = observeComposition(document)
+    composition.current = observer
     const leave = (event: FocusEvent): void => {
       if (event.target instanceof Node && rootRef.current?.contains(event.target) !== true && panelRef.current?.contains(event.target) !== true) close()
     }
     document.addEventListener('focusin', leave)
     return () => {
+      observer.dispose()
+      composition.current = null
       document.removeEventListener('focusin', leave)
     }
   }, [shown, close])
@@ -410,7 +416,8 @@ function ModelExtras({ locked, useModelDirectory, useModelParameters, useModelOp
    */
   const takeKey = (event: globalThis.KeyboardEvent): boolean => {
     const panel = panelRef.current
-    if (!shown || panel === null || event.defaultPrevented || event.isComposing || !(event.target instanceof Element)) return false
+    if (!shown || panel === null || event.defaultPrevented || !(event.target instanceof Element)) return false
+    if (composition.current?.guards(event) ?? event.isComposing) return false
     const inMenu = panel.contains(event.target)
     if (event.key === 'Tab') {
       if (inMenu) {

@@ -464,6 +464,9 @@ export function ModelSelect({
   const modelLabel = waiting ? t('trigger.loading') : currentChoice?.model.name ?? t('trigger.fallback')
   const showsEffort = effortLabel !== undefined && (reasoning === undefined || showsBulb)
   const triggerTitle = showsEffort ? `${modelLabel} · ${effortLabel}` : modelLabel
+  // The public label slot can replace a model name. Let speech control use
+  // the same label and effort the trigger displays, in their visible order.
+  const labelByContent = currentChoice !== undefined && (showsEffort || effortLabel === undefined)
   const triggerAria = waiting
     ? t('trigger.loading')
     : currentChoice === undefined
@@ -569,11 +572,13 @@ export function ModelSelect({
       }}
     >
       <span ref={anchorRef} className={css.anchor}>
+        {labelByContent && <span hidden id={`${id}-action`}>{t(showsEffort ? 'menu.aria' : 'trigger.selectAria')}</span>}
         <button
           ref={triggerRef}
           type="button"
           className={css.trigger}
-          aria-label={triggerAria}
+          aria-label={labelByContent ? undefined : triggerAria}
+          aria-labelledby={labelByContent ? `${id}-action ${id}-label${showsEffort ? ` ${id}-level` : ''}` : undefined}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? `${id}-menu` : undefined}
@@ -587,14 +592,14 @@ export function ModelSelect({
           {currentChoice === undefined
             ? <IconDataOutlineRegular className={css.triggerIcon} size={16} />
             : <span className={clsx(css.glyph, css.triggerGlyph)} aria-hidden="true">{tileContent(currentChoice.profile)}</span>}
-          <span className={css.triggerLabel}>
+          <span className={css.triggerLabel} id={`${id}-label`}>
             {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice, 'trigger', true)}
           </span>
           {showsEffort && (
             <span className={css.triggerEffort}>
               <span className={css.triggerEffortInner}>
                 {showsBulb && <IconThinkOutlineRegular className={css.bulb} size={14} />}
-                <span className={css.triggerEffortText}>{effortLabel}</span>
+                <span className={css.triggerEffortText} id={`${id}-level`}>{effortLabel}</span>
               </span>
             </span>
           )}

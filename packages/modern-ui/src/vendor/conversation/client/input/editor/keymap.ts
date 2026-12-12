@@ -236,10 +236,11 @@ export function registerComposerKeymap(editor: LexicalEditor, handlers: Composer
       COMMAND_PRIORITY_CRITICAL,
     ),
     editor.registerCommand(KEY_ESCAPE_COMMAND, (event) => {
+      if (isComposingEvent(event, recentlyComposing)) return false
       // Escape layering: an open overlay closes; claimed without an overlay
       // does NOT release (deleting the command chip is the only exit gesture).
       handlers.dismissPopup()
-      if (handlers.arbitrate('escape', isComposingEvent(event, recentlyComposing)) === 'consumed') {
+      if (handlers.arbitrate('escape', false) === 'consumed') {
         event.preventDefault()
         return true
       }

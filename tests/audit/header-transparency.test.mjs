@@ -17,12 +17,31 @@ await build({
     loader: 'tsx',
     contents: `import React from 'react'; import {createRoot} from 'react-dom/client';
 import {ConversationHeader} from './packages/modern-ui/src/vendor/conversation/client/skeleton/ConversationHeader.tsx';
+import {ConversationSessionHeader} from './packages/modern-ui/src/vendor/conversation/client/skeleton/ConversationSession.tsx';
 import css from './packages/modern-ui/src/vendor/conversation/client/skeleton/ConversationRoot.module.css';
 import './packages/modern-ui/src/vendor/theme/styles/gradient-shadow-text.css';
+import './packages/modern-ui/src/official-surfaces.css';
+const fixture = new URLSearchParams(location.search).get('session');
+const subagent = fixture === 'subagent';
+const sessions = {byId:{
+  session:{id:'session',displayTitle:'Session title'},
+  child:{id:'child',displayTitle:'Subagent title',origin:'subagent',parentId:'session'},
+}};
+const sessionId = subagent ? 'child' : 'session';
+const split = <div className="split" data-open-target="directory" data-size="compact"><button className="open" aria-label="Open in app"/><button className="more" aria-label="More ways to open" aria-haspopup="menu"/></div>;
+const sessionHeader = <ConversationSessionHeader sessionId={sessionId} hideChrome={false} useSessions={s=>s(sessions)}
+  useConversationViews={s=>s([])} useStore={s=>s({view:'chat'})} useEntryPins={s=>s([])}
+  useEntryActions={s=>s(false)} usePinSaveFailed={s=>s(false)} t={s=>s} open={()=>{}}
+  renderFactorySlot={()=>null} renderSlot={(name, props, options)=>{
+    if (name === 'conversation.session.header.utilities') return split;
+    if (name === 'conversation.session.header.lineage' && props.lineageSessionId === 'child') return <button>{props.displayTitle}</button>;
+    return options?.fallback ?? null;
+  }}/>;
 createRoot(document.getElementById('app')).render(<main className={css.root} data-phase="active">
 <div id="underlay">HIGH CONTRAST SCROLLED CONTENT</div>
-<ConversationHeader sessionId="fixture" useSession={s=>s({blank:false})} useConversation={s=>s({activeTargets:new Set()})}
-renderSlot={name=>name==='conversation.header.leading'?<button id="action" popoverTarget="menu">Actions</button>:<div className={css.titleRow}>Conversation title</div>}/>
+<ConversationHeader sessionId={sessionId} useSession={s=>s({blank:false})} useConversation={s=>s({activeTargets:new Set()})}
+renderSlot={name=>name==='conversation.header.leading'?<button id="action" popoverTarget="menu">Actions</button>:fixture ? sessionHeader : <div className={css.titleRow}>Conversation title</div>}/>
+{fixture && <div id="outside">{split}</div>}
 <div id="menu" popover="auto"><button id="item" onClick={()=>document.body.dataset.selected='yes'}>Select action</button></div>
 </main>);`,
   },
@@ -30,6 +49,8 @@ renderSlot={name=>name==='conversation.header.leading'?<button id="action" popov
   bundle: true,
   jsx: 'automatic',
   format: 'esm',
+  alias: { '@iroha1145/dsh-modern-ui/primitives': path.join(root, 'packages/modern-ui/src/vendor/primitives/index.ts') },
+  loader: { '.woff': 'empty', '.woff2': 'empty', '.ttf': 'empty' },
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'silent',
 })
@@ -43,6 +64,9 @@ const html = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="
 body{margin:0;font:14px Arial;--page:rgb(255,255,255);--bui-surface:white;--dsw-alias-bg-base:white;--line-soft:transparent}
 body[data-ds-dark-theme]{--page:rgb(21,21,23);--bui-surface:rgb(35,35,37);color:white}
 #app{width:900px;height:400px;margin:20px}#underlay{position:absolute;inset:0;background:red;color:black;font:bold 20px Arial;forced-color-adjust:none;pointer-events:none}
+#app:has(.split){width:calc(100% - 40px)}
+.split{box-sizing:border-box;display:inline-flex;align-items:stretch;border:1px solid;height:24px;overflow:hidden}
+.split button{border:0;padding:0}.open{width:23px}.more{width:18px}
 </style><div id="app"></div><script type="module" src="/client.js"></script>`
 const server = createServer((request, response) => {
   const name = request.url.split('?')[0]
@@ -117,6 +141,49 @@ async function inspect({ dark = false, reducedTransparency = 'no-preference', fo
     await page.close()
   }
 }
+
+test('the session header exposes one named heading and grows only its own Open In split targets', async () => {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 500 } })
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/?session=root`)
+    const heading = page.getByRole('heading', { level: 1, name: 'Session title' })
+    await heading.waitFor()
+    assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1)
+    assert.equal(await heading.evaluate(element => getComputedStyle(element).clipPath), 'none')
+    const sizes = locator =>
+      locator.evaluateAll(elements =>
+        elements.map(element => {
+          const { width, height } = element.getBoundingClientRect()
+          return [width, height]
+        }),
+      )
+    assert.deepEqual(await sizes(page.locator('#outside button')), [
+      [23, 22],
+      [18, 22],
+    ])
+    for (const width of [1000, 360]) {
+      await page.setViewportSize({ width, height: 500 })
+      const targetSizes = await sizes(page.locator('header .split button'))
+      assert.equal(targetSizes.length, 2)
+      assert.ok(
+        targetSizes.every(([width, height]) => width >= 24 && height >= 24),
+        JSON.stringify(targetSizes),
+      )
+      assert.equal(await page.locator('header').evaluate(element => element.scrollWidth <= element.clientWidth), true)
+    }
+    assert.equal(await heading.count(), 1)
+    assert.equal(await heading.evaluate(element => getComputedStyle(element).clipPath), 'inset(50%)')
+    await page.setViewportSize({ width: 1000, height: 500 })
+    await page.goto(`http://127.0.0.1:${server.address().port}/?session=subagent`)
+    const child = page.getByRole('heading', { level: 1, name: 'Subagent title' })
+    await child.waitFor()
+    assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1)
+    assert.equal(await child.evaluate(element => getComputedStyle(element).clipPath), 'inset(50%)')
+    assert.equal(await page.getByRole('button', { name: 'Subagent title' }).count(), 1)
+  } finally {
+    await page.close()
+  }
+})
 
 for (const dark of [false, true]) {
   test(`glass header retains its shadow fade and controls (${dark ? 'dark' : 'light'})`, async () => {

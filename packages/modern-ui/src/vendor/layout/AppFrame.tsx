@@ -33,8 +33,8 @@ export type AppFrameProps =
   & PropsLocale<'modern-layout-shortcuts'>
 
 /** Center column grid item (session-body building block). */
-function CenterColumn(props: { children?: ReactNode }) {
-  return <div className={css.centerCol}>{props.children}</div>
+function CenterColumn(props: { children?: ReactNode; drawerOpen: boolean }) {
+  return <main className={css.centerCol} {...props.drawerOpen ? { inert: '' } : {}}>{props.children}</main>
 }
 
 /** Subscribe to the main key without subscribing the column frame to each panel id. */
@@ -48,8 +48,8 @@ function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'use
  * occupant's panel is positioned against the column's right edge, which never
  * moves, so it can hang over the centre when there is no track.
  */
-function RightbarColumn(props: { children?: ReactNode }) {
-  return <div className={css.rightbarCol} data-rightbar-col>{props.children}</div>
+function RightbarColumn(props: { children?: ReactNode; drawerOpen: boolean }) {
+  return <div className={css.rightbarCol} data-rightbar-col {...props.drawerOpen ? { inert: '' } : {}}>{props.children}</div>
 }
 
 /**
@@ -106,7 +106,7 @@ function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart
   return (
     <div
       className={css.handle}
-      style={props.side === 'sidebar' ? { gridColumn: '2 / 3', left: 0 } : { left: props.left }}
+      style={{ left: props.side === 'sidebar' ? '100%' : props.left }}
       role="separator"
       tabIndex={0}
       aria-label={props.label}
@@ -213,6 +213,8 @@ export function AppFrame({
   }, [mobile])
   const narrow = viewport < SIDEBAR_AUTO_COLLAPSE
   const sidebarCollapsed = narrow ? !layoutInfo.narrowExpanded : layoutInfo.sidebar === 0
+  // The drawer is modal. Keep its backdrop and the host's own overlay layer interactive.
+  const drawerOpen = mobile && !sidebarCollapsed
   const sidebarPreference = sidebarCollapsed
     ? 0
     : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar
@@ -298,10 +300,12 @@ export function AppFrame({
   // whole and was corrected two frames later — visible jitter. cols keeps only
   // the discrete decisions (track present, collapse state) and the drag base.
   const rightbarMax = cols.rightbar === 0 ? 0 : clampWidth(rightbarPreference, RIGHTBAR_MIN, viewport * RIGHTBAR_MAX_RATIO)
+  // A desktop window resize need not rebuild a sidebar whose own width did not change.
+  const sidebarWidth = mobile ? viewport : cols.sidebar
   const sidebar = useMemo(() => renderSlot('sidebar', {
     collapsed: sidebarCollapsed,
-    width: mobile ? viewport : cols.sidebar,
-  }), [renderSlot, sidebarCollapsed, cols.sidebar, mobile, viewport])
+    width: sidebarWidth,
+  }), [renderSlot, sidebarCollapsed, sidebarWidth])
   const main = useMemo(() => (
     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
   ), [usePanelInfo, renderSlot])
@@ -338,16 +342,17 @@ export function AppFrame({
         useSessions={useSessions}
         usePanelInfo={usePanelInfo}
       />
-      <div className={css.sidebarCol}>
+      <div className={css.sidebarCol} role={!mobile && cols.sidebar > 0 ? 'complementary' : undefined}>
         {sidebar}
+        {!mobile && !sidebarCollapsed && <DragHandle side="sidebar" label={t('resizeSidebar')} width={cols.sidebar} min={SIDEBAR_MIN} max={SIDEBAR_MAX} onResize={actions.setSidebar} left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
       </div>
       <>
-        <CenterColumn>{main}</CenterColumn>
-        <RightbarColumn>
+        <CenterColumn drawerOpen={drawerOpen}>{main}</CenterColumn>
+        <RightbarColumn drawerOpen={drawerOpen}>
           {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
         </RightbarColumn>
       </>
-      <div className={css.bottomRow} data-shell-bottom>
+      <div className={css.bottomRow} data-shell-bottom {...drawerOpen ? { inert: '' } : {}}>
         {renderSlot('shell.bottom', {})}
       </div>
       <div className={css.overlayLayer} data-shell-overlay>
@@ -358,8 +363,6 @@ export function AppFrame({
           {leading}
         </div>
       )}
-      {/* The collapsed rail is fixed-width: no resize handle while closed. */}
-      {!mobile && !sidebarCollapsed && <DragHandle side="sidebar" label={t('resizeSidebar')} width={cols.sidebar} min={SIDEBAR_MIN} max={SIDEBAR_MAX} onResize={actions.setSidebar} left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
         <DragHandle side="rightbar" label={t('resizeRightbar')} width={normal.rightbar} min={RIGHTBAR_MIN} max={Math.min(viewport * RIGHTBAR_MAX_RATIO, viewport - normal.sidebar - CENTER_MIN)} onResize={actions.setRightbar} left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
       )}

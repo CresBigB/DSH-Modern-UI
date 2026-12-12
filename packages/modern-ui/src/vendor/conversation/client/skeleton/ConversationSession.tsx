@@ -196,11 +196,9 @@ export function ConversationSessionHeader({
                 {ancestry.map((summary, index) => {
                   const last = index === ancestry.length - 1
                   const title = last
-                    ? (
-                      <span className={clsx(css.crumb, summary.subagent && css.crumbSubagent, css.crumbCurrent)}>
-                        {summary.displayTitle}
-                      </span>
-                    )
+                    ? summary.subagent
+                      ? <span className={clsx(css.crumb, css.crumbSubagent, css.crumbCurrent)}>{summary.displayTitle}</span>
+                      : <h1 className={clsx(css.crumb, css.crumbCurrent, css.crumbHeading)}>{summary.displayTitle}</h1>
                     : (
                       <button
                         type="button"
@@ -217,8 +215,11 @@ export function ConversationSessionHeader({
                     ...last ? {} : { openTitle: () => { open(summary.id) } },
                   }
                   return (
-                    <span key={summary.id} className={css.crumbSeg}>
+                    <div key={summary.id} className={css.crumbSeg}>
                       {index > 0 && <span className={css.crumbSep}>/</span>}
+                      {last && summary.subagent && (
+                        <h1 className={clsx(css.crumbHeading, css.crumbAssistive)}>{summary.displayTitle}</h1>
+                      )}
                       {lineage
                         ? summary.subagent
                           ? renderSlot(
@@ -237,16 +238,16 @@ export function ConversationSessionHeader({
                             </>
                           )
                         : title}
-                    </span>
+                    </div>
                   )
                 })}
-                {ancestry.length === 0 && <span className={css.crumbCurrent}>{sessionId}</span>}
+                {ancestry.length === 0 && <h1 className={clsx(css.crumbCurrent, css.crumbHeading)}>{sessionId}</h1>}
               </nav>
               <div className={css.headerActions}>
                 {renderSlot('conversation.session.header.actions', {})}
               </div>
             </div>
-            <div className={css.headerUtilities}>
+            <div className={css.headerUtilities} data-conversation-header-utilities="">
               {renderSlot('conversation.session.header.utilities', {})}
               {sessionHeaderMenu(renderFactorySlot, sessionId, t('header.more'), css.headerMenuButton)}
             </div>

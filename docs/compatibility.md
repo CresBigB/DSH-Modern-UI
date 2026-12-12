@@ -4,12 +4,13 @@
 
 ## 兼容矩阵
 
-聊天公开合同另有明确的版本验证入口：`node tests/compat/chat-contract.mjs`。默认分别安装 `0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.4`、`0.2.2-rc.1` 和 `0.2.2-rc.2` 官方宿主到仓库外的独立消费者，再从各宿主解析实际发布的聊天依赖；可用 `--host <version>` 单独运行、`--root <仓库外目录>` 保存证据。报告记录实际宿主/聊天版本、平台与路径，`contract.json` 记录发布代码 SHA-256 和公开字段，消费者保留 lockfile。未知版本明确失败，需要补齐合同后才能支持。PR CI 对五个版本分别运行此入口。`0.2.2-rc.2` 的聊天包是压缩产物、没有分区标记，官方的投影代码取自它随包发布的 source map 里的原始源码；更早的版本按分区取已发布的代码原样执行。
+运行 `node tests/compat/chat-contract.mjs` 可以核对官方聊天接口。默认在仓库外分别安装八个官方宿主，覆盖 `0.2.1-rc.2` 至 `0.2.1-rc.4` 和 `0.2.2-rc.1` 至 `0.2.2-rc.5`，再从各自的安装目录解析聊天依赖。PR CI 对这八个版本逐一运行检查。可用 `--host <version>` 单独运行、`--root <仓库外目录>` 保存证据。报告记录实际宿主、聊天版本、平台和路径，`contract.json` 记录发布代码 SHA-256 和公开字段，消费者保留 lockfile。未知版本会明确失败。`0.2.2-rc.2` 起的聊天包经过压缩，官方投影代码取自随包发布的 source map。更早的版本按分区执行已发布的代码。
 
 此检查区分旧版 `compactAnswer` 与新版 `hasNonReplyProcess` 的公开字段和投影语义，并单独保留 Modern 的后续回复、工具过程、对象稳定性与原始复制内容回归。它只验证公开聊天合同和纯投影，不等同于完整宿主、浏览器或平台兼容验证；不会因此扩充 `verifiedHosts`。
 
 | 插件版本 | 官方宿主 | 状态 | 平台 | 日期 |
 | --- | --- | --- | --- | --- |
+| Unreleased | `0.2.2-rc.5` | 本地独立消费者 11 层通过，一行安装及移除恢复通过。另用官方可选导入插件核对入口、弹窗和焦点恢复。未更改默认安装版本或 `verifiedHosts` | Windows x64 | 2026-12-12 |
 | 0.1.25 | `0.2.2-rc.5` | 范围内未验证；本机隔离消费者 11 层全部通过（含 14 项真实浏览器检查），官方控件类名核对通过；Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。只有 macOS arm64 本地和 Linux x64 证据，暂不写进 `verifiedHosts` | macOS arm64（本地）、Linux x64（canary） | 2026-11-26 |
 | 0.1.25 | `0.2.2-rc.4` | 范围内未验证；本机隔离消费者 11 层全部通过（含 14 项真实浏览器检查），官方控件类名核对通过；Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。只有 macOS arm64 本地和 Linux x64 证据，暂不写进 `verifiedHosts` | macOS arm64（本地）、Linux x64（canary） | 2026-11-26 |
 | 0.1.25 | `0.2.2-rc.3` | 范围内未验证；本机隔离消费者 11 层全部通过（含 14 项真实浏览器检查），官方控件类名核对通过；Linux x64 上的 Upstream canary（同一套 11 层加一行 npm 安装）通过。只有 macOS arm64 本地和 Linux x64 证据，暂不写进 `verifiedHosts` | macOS arm64（本地）、Linux x64（canary） | 2026-11-26 |
@@ -124,15 +125,27 @@
 | 0.1.0 | `0.2.1-rc.3` | 已验证 | Linux x64、Windows x64 | 2026-10-29 |
 | 0.1.0 | `0.2.1-rc.2` | 已验证 | Linux x64、Windows x64 | 2026-10-29 |
 | — | `0.2.3-alpha.2` | 不兼容：插件声明的宿主范围不含 0.2.3 的预发布版，安装器拒绝；Cordis、Schemastery 的 alpha 版也不满足插件的 peers（同 0.2.2-alpha.2）。用 0.1.24 手工放宽范围做的本机演练里，MCP 层失败（官方 Cordis 去掉了 `ctx.root`，Modern 自带的 MCP 客户端还在读它），官方控件类名核对未通过（类名格式改了）；跳过 MCP 层后，配合 dsh-better-sidebar 0.33.0，14 项真实浏览器检查全部通过。源码对比还发现多处界面接口变化，留给后续版本适配；0.1.25 没有改这些部分 | macOS arm64（本地） | 2026-11-26 |
+| — | `0.3.0-alpha.1` | 开发通道，超出当前宿主范围。官方渲染器使用 React 19，Cordis 和 Schemastery 使用 alpha 版本，与当前 peers 不匹配。仅核对发布包和公开接口，未做运行时验收。见 [#93](https://github.com/iroha1145/DSH-Modern-UI/issues/93) | — | 2026-12-12 |
 | — | `0.2.2-alpha.2` | 已知不兼容：Cordis/Schemastery alpha peers 与插件 peers 不匹配，安装器拒绝 | — | 2026-10-30 |
+
+### 官方导入入口
+
+`0.2.2-rc.3` 至 `0.2.2-rc.5` 提供 `sidebar.session.action`。启用官方的可选导入插件后，有相应权限的用户可以在「新会话」旁打开导入窗口。文件选择、权限检查和导入过程仍由官方插件处理。旧宿主保留原来的新会话按钮，无需开启导入。
+
+在 `0.2.2-rc.5` 隔离实例上用 Chromium、Firefox 和 WebKit 检查了展开的侧栏、收起的侧栏和手机抽屉。按 Enter 打开官方对话框，按 Escape 关闭后焦点回到导入按钮。手机上再按一次 Escape 关闭抽屉，焦点回到导航按钮。未上传聊天归档。截图使用示例工作区和本地测试模型。
+
+![DSH 0.2.2-rc.5 网页版的新增入口和官方导入窗口](compatibility/import-0.2.2-rc.5.png)
 
 ### 官方 Desktop
 
 | 插件版本 | Desktop 版本 | 内嵌 DSH | 平台 | 结论 | 日期 |
 | --- | --- | --- | --- | --- | --- |
+| Unreleased | `0.2.2-rc.5`（Electron 44.7.0） | `0.2.2-rc.5` | Windows x64 | 部分支持。独立配置实测安装、会话收发、附件、取消、主题跟随、重启后历史和设置保留、移除及重装。首次引导按跳过处理。原生文件拖出、多窗口和 macOS 实机未验收 | 2026-12-12 |
 | 0.1.0（含首次引导修复） | `0.2.1-rc.5`（Electron 44.7.0） | `0.2.1-rc.5`（范围内未验证） | Windows x64 | 部分支持：Web Client 12 项检查、外壳标记、主题跟随、窄视口、移除/重装全部通过；首次引导记为已跳过；原生桥能力未验证 | 2026-10-30 |
 
-Desktop 不在 npm，canary 覆盖不到；每个 Desktop 版本单独运行 `tests/compat/desktop.mjs` 并补人工清单。逐项结论见 [Desktop 0.2.1-rc.5 验收记录](compatibility/desktop-0.2.1-rc.5.md)。
+Desktop 不在 npm，canary 覆盖不到。每个 Desktop 版本单独运行 `tests/compat/desktop.mjs` 并补人工清单。历史记录见 [Desktop 0.2.1-rc.5 验收记录](compatibility/desktop-0.2.1-rc.5.md)。
+
+Windows 同时测试多个配置时请留意共享文件。官方 `0.2.2-rc.5` 的 `dsh-client-modules` 用文件修改时间、状态变更时间和长度计算资源版本。实测另一个配置安装和移除同一插件时，pnpm 硬链接的状态变更时间随之变化，Desktop 出现插件脚本 404 和空白窗口，文件内容的 SHA-256 保持不变。桌面验收脚本现在为测试配置使用 pnpm 的复制模式，并为响应读取设定失败超时。实际使用中建议完全退出 Desktop 再安装或移除插件，避免在其他配置同时更改同一插件。
 
 新宿主由每天的 [Upstream canary](../.github/workflows/upstream-canary.yml) 先行验证，通过后按 [CONTRIBUTING.md](../CONTRIBUTING.md#接纳新的官方宿主版本) 加入本表与 `verifiedHosts`。
 

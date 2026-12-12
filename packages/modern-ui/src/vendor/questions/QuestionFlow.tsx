@@ -73,18 +73,14 @@ function isQuestionDraftProgress(value: unknown, questionCount: number): value i
   })
 }
 
-/** Return whether a text-field key event belongs to an active IME composition. */
-function isComposing(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
-  // keyCode 229 is the legacy IME-composition signal engines emit without isComposing.
-  return event.nativeEvent.isComposing || Reflect.get(event.nativeEvent, 'keyCode') === 229
-}
-
 /** The free-text answer field shared by both question variants. */
 interface AnswerFieldProps {
   /** Visual variant: the custom row's inline column or the optionless question's framed block. */
   variant: 'inline' | 'block'
   /** Current draft text. */
   value: string
+  /** The current question heading, which names the field. */
+  labelledBy: string
   /** Empty-field prompt. */
   placeholder: string
   /** Whether a submission in flight has frozen the field. */
@@ -95,8 +91,8 @@ interface AnswerFieldProps {
   onFocus?: () => void
   /** Called with each edit of the draft. */
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void
-  /** Called with each key press, before the browser's own handling. */
-  onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void
+  /** Continue the flow after an ordinary Enter. */
+  onConfirm: () => void
 }
 
 /**
@@ -116,11 +112,24 @@ interface AnswerFieldProps {
  * @returns The mirrored auto-growing field.
  */
 function AnswerField(props: AnswerFieldProps) {
+  const compositionEndAt = useRef<number | null>(null)
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key !== 'Enter' || event.shiftKey || event.defaultPrevented) return
+    const native = event.nativeEvent
+    // Safari can deliver compositionend before its confirming keydown.
+    // Compare event timestamps so a busy main thread cannot widen the guard.
+    const endAt = compositionEndAt.current
+    if (native.isComposing || Reflect.get(native, 'keyCode') === 229) return
+    event.preventDefault()
+    if (endAt !== null && Math.abs(native.timeStamp - endAt) < 50) return
+    props.onConfirm()
+  }
   return (
     <div className={clsx(css.field, props.variant === 'inline' ? css.customInline : css.customBlock)}>
       <div aria-hidden className={css.fieldMirror}>{`${props.value}\n`}</div>
       <textarea
         autoFocus={props.autoFocus}
+        aria-labelledby={props.labelledBy}
         className={css.fieldInput}
         value={props.value}
         disabled={props.disabled}
@@ -128,7 +137,8 @@ function AnswerField(props: AnswerFieldProps) {
         placeholder={props.placeholder}
         onFocus={props.onFocus}
         onChange={props.onChange}
-        onKeyDown={props.onKeyDown}
+        onCompositionEnd={event => { compositionEndAt.current = event.nativeEvent.timeStamp }}
+        onKeyDown={onKeyDown}
       />
     </div>
   )
@@ -447,12 +457,6 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
     }))
   }
 
-  const continueFromCustom = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key !== 'Enter' || event.shiftKey || isComposing(event)) return
-    event.preventDefault()
-    continueFlow()
-  }
-
   const skipQuestion = (): void => {
     engage()
     const nextDrafts = drafts.map((item, itemIndex) => itemIndex === index
@@ -466,11 +470,12 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
     submitDrafts(nextDrafts)
   }
 
+  const questionHeadingId = `${descriptionIdPrefix}-question-${pending.key}-${String(index)}`
   return (
     <div className={css.frame} data-question-key={pending.key}>
       <section
         className={clsx(css.card, minimized && css.cardMinimized)}
-        aria-labelledby={`${descriptionIdPrefix}-question-${pending.key}-${String(index)}`}
+        aria-labelledby={questionHeadingId}
       >
         <header className={css.header}>
           {(question.header !== undefined || minimized) && (
@@ -536,7 +541,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
               <div className={css.questionTitle} data-expanded={expanded.has('question') || undefined}>
                 <h2
                   className={clsx(css.title, css.titlePreview)}
-                  id={`${descriptionIdPrefix}-question-${pending.key}-${String(index)}`}
+                  id={questionHeadingId}
                 >
                   {question.question}
                 </h2>
@@ -546,8 +551,8 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
                     className={clsx(css.iconButton, css.copyToggle, css.questionToggle)}
                     aria-label={questionToggleLabel}
                     aria-expanded={expanded.has('question')}
-                    aria-controls={`${descriptionIdPrefix}-question-${pending.key}-${String(index)}`}
-                    aria-describedby={`${descriptionIdPrefix}-question-${pending.key}-${String(index)}`}
+                    aria-controls={questionHeadingId}
+                    aria-describedby={questionHeadingId}
                     onClick={() => { toggleCopy('question') }}
                   >
                     {expanded.has('question') ? <IconChevronUpOutlineRegular /> : <IconChevronDownOutlineRegular />}
@@ -557,7 +562,7 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
               {question.detail !== undefined && (
                 <div className={css.detail}><MarkdownText text={question.detail} labels={markdownLabels} /></div>
               )}
-              <div className={css.options} role="group" aria-labelledby={`${descriptionIdPrefix}-question-${pending.key}-${String(index)}`}>
+              <div className={css.options} role="group" aria-labelledby={questionHeadingId}>
                 {(question.options ?? []).map((option, optionIndex) => {
                   const selected = draft.selected.includes(option.label)
                   const display = parseRecommendedLabel(option.label)
@@ -660,10 +665,11 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
                       <AnswerField
                         variant="inline"
                         value={draft.custom}
+                        labelledBy={questionHeadingId}
                         disabled={locked}
                         placeholder={t('custom.placeholder')}
                         onChange={draftCustom}
-                        onKeyDown={continueFromCustom}
+                        onConfirm={continueFlow}
                       />
                     </div>
                   )
@@ -674,11 +680,12 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, foldLabe
                       autoFocus={canSubmit && countdown === undefined && !locked && !focusedQuestions.current.has(index)}
                       variant="block"
                       value={draft.custom}
+                      labelledBy={questionHeadingId}
                       disabled={locked}
                       placeholder={t('custom.placeholder')}
                       onFocus={() => { focusedQuestions.current.add(index) }}
                       onChange={draftCustom}
-                      onKeyDown={continueFromCustom}
+                      onConfirm={continueFlow}
                     />
                   ))}
               </div>

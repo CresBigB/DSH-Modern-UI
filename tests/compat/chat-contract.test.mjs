@@ -41,7 +41,7 @@ function region(name) {
 /**
  * The published pure projector and its helpers, with no replacement Host API or rc4 dependency fallback.
  * Releases up to 0.2.2-rc.1 ship a readable bundle with one region per module, which is executed as it is.
- * 0.2.2-rc.2 ships a minified bundle without regions and, beside it, a source map that carries the original
+ * From 0.2.2-rc.2 the minified bundle has no regions. Its source map carries the original
  * modules; those published sources are compiled here, and may import nothing outside the chat package.
  */
 function publishedProjector() {

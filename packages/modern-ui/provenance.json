@@ -533,8 +533,8 @@
       "source": "packages/client/ui-conversation/src/client/input/editor/keymap.ts",
       "target": "src/vendor/conversation/client/input/editor/keymap.ts",
       "sourceSha256": "3b68befc6ef56890fddb2ded812afa8f580d7ffe3e37cc27eecbcb913dd7344b",
-      "targetSha256": "3b68befc6ef56890fddb2ded812afa8f580d7ffe3e37cc27eecbcb913dd7344b",
-      "adapted": false
+      "targetSha256": "c22c5eb04a9428bbda7e2f300f3037a71c2553b66539b4f7dbe3ac83c44996e3",
+      "adapted": true
     },
     {
       "source": "packages/client/ui-conversation/src/client/input/editor/projection.ts",
@@ -737,7 +737,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css",
       "target": "src/vendor/conversation/client/skeleton/ConversationRoot.module.css",
       "sourceSha256": "e53de4d68f1e88bb602d68bdeb8996034752c1fcbc3652ced44c0429ca9cbcc0",
-      "targetSha256": "f199950891f2ffd536c1f3db1b76eb844d590a3304ee109ca2a137bc68d06455",
+      "targetSha256": "d0790331c07d4cace658309f5d899cb990cc57da72d0c86db4b6c323a21b6d1e",
       "adapted": true
     },
     {
@@ -751,7 +751,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
       "target": "src/vendor/conversation/client/skeleton/ConversationSession.tsx",
       "sourceSha256": "dfcd81e81a7b5c9a98d1ea3c5d68b30d3607b8cb539b47872d037bf82cd2a9e7",
-      "targetSha256": "cc39f6d61589a788e36b6deb17c042ffdae6e3246b599bea4a3ed03d3625c780",
+      "targetSha256": "d3bc35d46f03a7114a202ace733eb241500494b412556e5cf6c6f61dec0d01ee",
       "adapted": true
     },
     {
@@ -765,7 +765,7 @@
       "source": "packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx",
       "target": "src/vendor/conversation/client/skeleton/EmptyHero.tsx",
       "sourceSha256": "16542de8039894f050f3a2a4e8dafc133c377da54544c875335b0bea4be49797",
-      "targetSha256": "f77c86a0337a086687e0c0a4b994f2f077282536e3ad062a65e94d1721d55ccb",
+      "targetSha256": "732e123c90633a8c5709a03fde3b411148cacc9ef26a0b2daf0728553450d9a3",
       "adapted": true
     },
     {
@@ -913,14 +913,14 @@
       "source": "packages/client/ui-layout/src/client/AppFrame.module.css",
       "target": "src/vendor/layout/AppFrame.module.css",
       "sourceSha256": "cf23e7703655143656d73b628f579be01cdb7ec62feaff5c9fc913b6f17403e4",
-      "targetSha256": "9077619cc2a7e646b67570b746e3adaea9d7589efab73885c7ff9b9988e505c4",
+      "targetSha256": "cd7042f3a38a05a2c9c9a3bdadcac91d59c1226e28ff5d4f28477146f8569323",
       "adapted": true
     },
     {
       "source": "packages/client/ui-layout/src/client/AppFrame.tsx",
       "target": "src/vendor/layout/AppFrame.tsx",
       "sourceSha256": "f4d0ff65db73b83c93f2d068991c2c02e1018adacc4979c17b188d76e81b29d1",
-      "targetSha256": "cf852a8628aad8470784d7da4a45a822c2774515e3ee186882fdc3b61c92e9f5",
+      "targetSha256": "d92a3ae9ff61cd02493bbaf4ceca74e0a807ae42e275b3b5bbcb52c9ea199d4e",
       "adapted": true
     },
     {
@@ -998,7 +998,7 @@
       "source": "packages/client/ui-model-selection/src/client/ModelSelect.tsx",
       "target": "src/vendor/model/client/ModelSelect.tsx",
       "sourceSha256": "72cdaf8eee5362562440ddd86519b039da7d012b1b980db40d283f148dad7d1e",
-      "targetSha256": "9006e428002709871d7b9698c86d1e6b063d0d514b36987ac1c4b7d400ba1bb8",
+      "targetSha256": "75c7b1a7c009a6364163311557841978a378bcda3ddfd21bd765c7da217bd596",
       "adapted": true
     },
     {
@@ -1687,8 +1687,8 @@
       "source": "packages/client/ui-primitives/src/overlay-top-margin.ts",
       "target": "src/vendor/primitives/overlay-top-margin.ts",
       "sourceSha256": "94c769ceb7337056030da13a24a5031c2abee62f7ebde993924e5a1181e67599",
-      "targetSha256": "94c769ceb7337056030da13a24a5031c2abee62f7ebde993924e5a1181e67599",
-      "adapted": false
+      "targetSha256": "c4a0a369a157a1aecd9f74df3ad12bec73a4ffddd6fd56f0091e38abc52ea258",
+      "adapted": true
     },
     {
       "source": "packages/client/ui-primitives/src/Pill.module.css",
@@ -1981,7 +1981,7 @@
       "source": "packages/client/ui-sidebar/src/client/contract/slots.ts",
       "target": "src/vendor/sidebar/client/contract/slots.ts",
       "sourceSha256": "b727e5c93b794f4149a77534e17702bc037cf972809008d778c924b894cf2686",
-      "targetSha256": "519ea4980362c99fd6d6bb52a5126d2053bdb69e91122437d409688dcf9cecd7",
+      "targetSha256": "c52b6106938f12bd9d1220c76ab2ca1336a3b72ef418859dc8148d1b30d4c633",
       "adapted": true
     },
     {
@@ -2002,7 +2002,7 @@
       "source": "packages/client/ui-sidebar/src/client/index.ts",
       "target": "src/vendor/sidebar/client/index.ts",
       "sourceSha256": "81f1fea285263f877602eff044a690a18224da88e36176b55ce643c54a1fd192",
-      "targetSha256": "bc6c0f8b879ae89c569767c881e58795bdbf144845e9c2fdf8c3797cde1a42c4",
+      "targetSha256": "2a3add5600be8657b2c93149afe766e640d57500165650ca1b28d524183c56fd",
       "adapted": true
     },
     {
@@ -2016,7 +2016,7 @@
       "source": "packages/client/ui-sidebar/src/client/MobileHeader.tsx",
       "target": "src/vendor/sidebar/client/MobileHeader.tsx",
       "sourceSha256": "e59e3d849ab6ee778779475fd01dcb55edf28d228db2e72b0f389e8776391a38",
-      "targetSha256": "b4e1afc64b15b592566a1334a00bc81bffbc3a76be075d0e3aec6120d744c610",
+      "targetSha256": "8fd9280390b15587e896009ff2b942f87d384d47e965b43255749ffab2796df7",
       "adapted": true
     },
     {
@@ -2030,14 +2030,14 @@
       "source": "packages/client/ui-sidebar/src/client/SidebarRoot.module.css",
       "target": "src/vendor/sidebar/client/SidebarRoot.module.css",
       "sourceSha256": "30601460ee35c02b0c8465eaa772a97acead4596dcafc7baf358e5e059d716d9",
-      "targetSha256": "c619b815ba365864611c0f37f24d8da3c2cfbaae251bc9608f640f53ce8de6ae",
+      "targetSha256": "a74d9f8a434fc2f68c04b4e75d95a428f1ee46ec984123052e281d6cf59fe594",
       "adapted": true
     },
     {
       "source": "packages/client/ui-sidebar/src/client/SidebarRoot.tsx",
       "target": "src/vendor/sidebar/client/SidebarRoot.tsx",
       "sourceSha256": "9b0f10a46deb7900d5d583ad1228bab540c7385a437c445c013ff2ce3689b291",
-      "targetSha256": "bdb806ed9603bc38d2eb9840046e0ac13ebf52bbb095be83710afcd0a6142533",
+      "targetSha256": "002f883b1ab90544e89a73ffab74814933d48321796fca8b69bdb0a1915e40d5",
       "adapted": true
     },
     {
@@ -3519,7 +3519,7 @@
       "source": "packages/client/ui-user-questions/src/client/QuestionComposer.tsx",
       "sourceSha256": "53a88b7a0034d0a460b44b08e86754710a1d3c9496e761d9b2d41798be884db1",
       "target": "src/vendor/questions/QuestionFlow.tsx",
-      "targetSha256": "6a7f08569f9379f3cb3ed72721414f5a2ed4d294f6c09cb15eb0e84093f62d33",
+      "targetSha256": "6139554135b5d82f17521ac5d852153f33e659f8be275b57074cb24de2f020cd",
       "adapted": true
     },
     {
@@ -3766,7 +3766,7 @@
     },
     {
       "target": "src/host-contract.ts",
-      "targetSha256": "4ab12fcdba2cd4156128d95833e9508261261f19bf75c3c2aebc5f206b69bd2f",
+      "targetSha256": "991662020af5573e147a9951585e6b3048ec5fa930c578321a67dbec62c4500a",
       "description": "Host contract differences one build bridges across releases, chosen from the published Host release: the Session image read argument (attachment id before 0.2.2, complete reference from 0.2.2), and whether a continuable subagent's parent availability is reported at all (SessionSnapshot.subagent.parentAvailable, removed in 0.2.2-rc.2, from which on the child always takes input)."
     },
     {
@@ -3870,7 +3870,7 @@
     },
     {
       "target": "src/official-surfaces.css",
-      "targetSha256": "6e155103dff05c21b1d1c23257f7f867738e37a0e73c6e040b927becb4c752fd",
+      "targetSha256": "9f6f72341a07053109c0980eed7558e6d5b818f12de624d12c5543e0426507d9",
       "sources": [
         {
           "source": "packages/client/ui-input-trigger/src/client/MenuView.module.css",

@@ -102,6 +102,11 @@ export async function captureWindow(page, filename) {
 
 export async function runBrowserChecks({ state, output, executablePath, checkHost, application }) {
   assert.ok(state?.cli && state?.node && state?.home && state?.profile, 'Pass an actually installed state')
+  // The optional import plugin is bundled with the official CLI since 0.2.2-rc.3.
+  // The isolated Windows rc.5 desktop also ships it. The ordinary npm path leaves it off.
+  const checkImport = application
+    ? process.platform === 'win32' && state.officialSource?.version === '0.2.2-rc.5'
+    : ['0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5'].includes(state.officialSource?.version)
   const hostShipsDatedModelLabel = (() => {
     try {
       createRequire(state.cli).resolve('@deepseek-ai/dsh-client-ui-deepseek-model-label-1017/package.json')
@@ -243,6 +248,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
     JSON.stringify([
       { id: 'agent-default-model', config: { provider: providerId, model: 'compat-balanced' } },
       { id: 'workspace-controller', config: { documentsDirectory: path.join(output, 'documents') } },
+      ...(checkImport ? [{ insert: [{ id: 'deepseek-chat-import', name: '@deepseek-ai/dsh-deepseek-chat-import' }] }] : []),
       // Desktop defaults work details to "standard" like the official Chat; the flow check expands them inline.
       { id: 'modern-ui', config: { foldedReplies: 'final', transcriptView: 'detailed' } },
     ]),
@@ -520,6 +526,17 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
         .first()
         .waitFor({ state: 'visible', timeout: 10_000 })
     })
+    if (checkImport) {
+      await check('official-import-session-action', async () => {
+        const trigger = page.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+        await trigger.press('Enter')
+        const dialog = page.getByRole('dialog').filter({ hasText: 'ZIP' })
+        await dialog.waitFor()
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+        assert.ok(await trigger.evaluate(element => element === document.activeElement), 'Import trigger must regain focus')
+      })
+    }
     await check('model-selection-reasoning-and-public-label', async () => {
       const picker = page.getByRole('button', { name: /compat-balanced/ })
       await picker.click()
@@ -779,13 +796,17 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       return { sessionId: previous.sessionId, restarted: true, dark: true }
     })
     await screen('final')
-    await Promise.allSettled(responseReads)
     await check('browser-runtime-and-request-outcomes', async () => {
+      // Electron can leave a body read pending when it aborts a plugin script.
+      // Report the request failure instead of holding the test process forever.
+      const timeout = delay(30_000, undefined, { ref: false })
+      const drained = await Promise.race([Promise.allSettled(responseReads), timeout])
       assert.deepEqual(report.errors, [])
       assert.deepEqual(
         report.failedRequests.filter(row => !row.expected),
         [],
       )
+      assert.ok(drained, 'Timed out reading browser response bodies')
       const unexpectedConsole = report.console.filter(row => {
         if (row.type !== 'error' || row.retired) return false
         if (row.text.startsWith('Failed to load resource:') && report.failedRequests.some(request => request.expected)) return false

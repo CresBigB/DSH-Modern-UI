@@ -33,10 +33,14 @@ const useStore=selector=>useSyncExternalStore(store.subscribe,()=>selector(store
 const usePanelInfo=selector=>useStore(s=>selector(s.panelInfo));
 const useModernViewport=selector=>useStore(s=>selector({mobile:s.layoutInfo.viewportWidth<=640}));
 const sessions={byId:{}};const stable=value=>selector=>selector(value);const noop=()=>{};const t=key=>en[key]??key;
-const sidebarSlot=(name,p,options)=>name==='sidebar.workspaces'?<div data-motion-workspace={p.wide?'wide':'rail'}>Workspace</div>:options?.fallback??null;
-const renderSlot=(name,p)=>name==='sidebar'?<SidebarRoot {...p} useModernViewport={useModernViewport} buildVersion="0.2.1-test" startSession={()=>window.started++} toggleSidebar={store.actions.toggleSidebar}
- selectPanel={store.actions.selectPanel} setPinned={noop} trackEntryClick={noop} useRemoteAccess={()=>true} useSessions={stable(sessions)} usePanels={stable([{id:'chat',label:'Conversations'}])} useEntryPins={stable([])} useEntryActions={stable(false)} useShortcuts={stable([])} usePanelInfo={usePanelInfo} t={t} renderSlot={sidebarSlot}/>
- :name==='main'?<main data-motion-main><button id="outside">Main action</button></main>:null;
+const sidebarSlot=(name,p,options)=>name==='sidebar.session.action'?
+ <div data-slot={name} style={{display:'contents'}}>{options.children}{window.sessionActions==='enabled'&&
+ <button data-import-width={p.wide?'wide':'compact'} style={{width:36,height:36}} onClick={()=>window.imported++}>Import</button>}</div>:
+ name==='sidebar.workspaces'?<div data-motion-workspace={p.wide?'wide':'rail'}>Workspace</div>:options?.fallback??null;
+window.sidebarRenders=0;window.imported=0;
+const renderSlot=(name,p)=>name==='sidebar'?(window.sidebarRenders++,<SidebarRoot {...p} sessionActions={!!window.sessionActions} useModernViewport={useModernViewport} buildVersion="0.2.1-test" startSession={()=>window.started++} toggleSidebar={store.actions.toggleSidebar}
+ selectPanel={store.actions.selectPanel} setPinned={noop} trackEntryClick={noop} useRemoteAccess={()=>true} useSessions={stable(sessions)} usePanels={stable([{id:'chat',label:'Conversations'}])} useEntryPins={stable([])} useEntryActions={stable(false)} useShortcuts={stable([])} usePanelInfo={usePanelInfo} t={t} renderSlot={sidebarSlot}/>)
+ :name==='main'?<div data-motion-main><button id="outside">Main action</button></div>:null;
 window.started=0;createRoot(document.getElementById('app')).render(<AppFrame useStore={useStore} useSessions={stable(sessions)} usePanelInfo={usePanelInfo} actions={store.actions} renderSlot={renderSlot} t={t}/>);
 function snapshot(){
  const shell=document.querySelector('.'+frame.frame);const col=shell.querySelector('.'+frame.sidebarCol);const content=shell.querySelector('.'+frame.centerCol);const side=shell.querySelector('.'+sidebar.root);const glyph=side.querySelector('.'+sidebar.panelGlyph);const handle=shell.querySelector('[data-side="sidebar"]');
@@ -94,18 +98,21 @@ afterAll(async () => {
     if (value === undefined) delete process.env[key]
     else process.env[key] = value
 })
-async function open({ platform, ...options } = {}) {
+async function open({ platform, sessionActions, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options })
   const page = await context.newPage()
   await page.setContent(
     '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#app{height:100%;margin:0}body{font:14px Arial}button{font:inherit}:root{--dsw-alias-label-primary:#111;--dsw-alias-state-business-primary:#06c;--dsw-alias-bg-base:#fff;--dsw-radius-panel:16px;--dsw-alias-bg-mask-1:#0004;--dsw-alias-bg-layer-2:#fff}</style><div id="app"></div>',
   )
   await page.addStyleTag({ content: result.outputFiles.find(file => file.path.endsWith('.css')).text })
+  await page.evaluate(value => {
+    window.sessionActions = value
+  }, sessionActions)
   if (platform)
     await page.evaluate(value => {
       if (value === 'windows') {
         document.documentElement.setAttribute('data-windows-titlebar', '')
-        document.documentElement.style.setProperty('--dsh-windows-titlebar-height', '32px')
+        document.documentElement.style.setProperty('--dsh-windows-titlebar-height', '40px')
       } else document.documentElement.dataset.platform = value
     }, platform)
   await page.addScriptTag({ content: result.outputFiles.find(file => file.path.endsWith('.js')).text })
@@ -113,6 +120,54 @@ async function open({ platform, ...options } = {}) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   return { page, context }
 }
+
+test('resizing the desktop frame with a fixed sidebar width reuses its slot', async () => {
+  const { page, context } = await open()
+  try {
+    const before = await page.evaluate(() => window.sidebarRenders)
+    for (const width of [1110, 1150, 1220, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.waitForFunction(width => motionFixture.snapshot().viewport === width, width)
+    }
+    assert.equal(await page.evaluate(() => window.sidebarRenders), before)
+    const handle = page.getByRole('complementary').getByRole('separator')
+    await handle.press('ArrowRight')
+    await page.waitForFunction(() => motionFixture.snapshot().track.width === 274)
+    assert.ok((await page.evaluate(() => window.sidebarRenders)) > before)
+  } finally {
+    await context.close()
+  }
+})
+
+test.each(['enabled', 'empty', undefined])('Windows caption reserves space for the %s session action', async sessionActions => {
+  const { page, context } = await open({ platform: 'windows', sessionActions, reducedMotion: 'reduce' })
+  try {
+    const enabled = sessionActions === 'enabled'
+    const extra = page.getByRole('button', { name: 'Import' })
+    assert.equal(await extra.count(), Number(enabled))
+    if (enabled) assert.equal(await extra.getAttribute('data-import-width'), 'wide')
+    await page.locator('[data-sidebar-toggle]').click()
+    const caption = page.locator('[data-sidebar-caption]')
+    const create = caption.locator('[data-sidebar-new-session]')
+    await create.waitFor()
+    if (enabled) {
+      await caption.locator('[data-import-width="compact"]').waitFor()
+      await extra.press('Enter')
+      assert.equal(await page.evaluate(() => window.imported), 1)
+    }
+    const menuStart = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-menu-start')))
+    const box = await caption.boundingBox()
+    assert.ok(box.x + box.width <= menuStart, JSON.stringify({ box, menuStart }))
+    assert.equal(menuStart, enabled ? 126 : 84)
+    await create.click()
+    assert.equal(await page.evaluate(() => window.started), 1)
+    await page.locator('[data-sidebar-toggle]').click()
+    await page.getByRole('complementary').waitFor()
+    assert.equal(await extra.count(), Number(enabled))
+  } finally {
+    await context.close()
+  }
+})
 
 test('desktop collapse crossfades without a translated rail jump, including rapid reversal', async () => {
   const { page, context } = await open()
@@ -258,6 +313,39 @@ test('pointer resizing keeps the handle on the live column edge and ends without
     assert.ok(frames.every(frame => !frame.animating && Math.abs(frame.handle.x + 4 - frame.center.x) < 1))
     assert.equal(end.track.width, 339)
     assert.equal(end.animating, false)
+  } finally {
+    await context.close()
+  }
+})
+
+test('mobile drawer isolates the background and restores focus and landmarks on close', async () => {
+  const { page, context } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+  try {
+    const trigger = page.locator('[data-mobile-navigation] button').first()
+    // Role locators still match inert DOM. Verify what Chromium actually exposes to assistive tech.
+    const session = await context.newCDPSession(page)
+    const background = async () => {
+      const { nodes } = await session.send('Accessibility.getFullAXTree')
+      return nodes.filter(node => !node.ignored && (node.role?.value === 'main' || node.name?.value === 'Main navigation')).length
+    }
+    assert.equal(await background(), 2)
+    await trigger.click()
+    await page.getByRole('dialog').waitFor()
+    assert.equal(await background(), 0)
+    assert.equal(
+      await page
+        .locator('[data-rightbar-col], [data-shell-bottom], [data-mobile-navigation]')
+        .evaluateAll(nodes => nodes.length === 3 && nodes.every(node => node.inert)),
+      true,
+    )
+    await page.locator('#outside').evaluate(button => button.focus())
+    assert.equal(await page.getByRole('dialog').evaluate(el => el.contains(document.activeElement)), true)
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    assert.equal(await background(), 2)
+    assert.equal(await trigger.evaluate(el => document.activeElement === el), true)
+    await page.getByRole('button', { name: 'Main action' }).focus()
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'outside')
   } finally {
     await context.close()
   }

@@ -23,7 +23,7 @@ export function MobileHeader({
   const sessionTitle = useSessions(state => Object.values(state.byId)
     .find(session => (session.retainedBy.mainView ?? 0) > 0)?.displayTitle)
   return (
-    <nav className={css.mobileNavigation} aria-label={t('mobile.navigation')} data-mobile-navigation
+    <nav className={css.mobileNavigation} aria-label={t('mobile.navigation')} data-mobile-navigation {...expanded ? { inert: '' } : {}}
       onFocusCapture={onFocusCapture} onBlurCapture={onBlurCapture}>
       <button ref={triggerRef} type="button" aria-label={t('mobile.sessions')} aria-haspopup="dialog" aria-expanded={expanded}
         onClick={onOpen}>

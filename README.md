@@ -143,7 +143,7 @@ npm 包名：[`@iroha1145/dsh-modern-ui`](https://www.npmjs.com/package/@iroha11
    ```bash
    dsh plugin --profile desktop add @iroha1145/dsh-modern-ui
    ```
-3. 重新打开 Desktop 即可。（注：桌面版首次引导会自动跳过，多窗口、原生文件拖出等桌面专有能力仍在逐步适配，详见 [Desktop 验收记录](docs/compatibility/desktop-0.2.1-rc.5.md)。）
+3. 重新打开 Desktop 即可。（注：桌面版首次引导会自动跳过，多窗口、原生文件拖出等桌面专有能力仍在逐步适配，详见 [Desktop 验收记录](docs/compatibility.md#官方-desktop)。）
 
 ---
 

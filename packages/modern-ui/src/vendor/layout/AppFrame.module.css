@@ -59,6 +59,7 @@
 }
 
 .sidebarCol {
+  position: relative;
   min-width: 0;
   overflow: visible;
   background: transparent;
@@ -114,8 +115,9 @@
   --dsh-frame-overlay-top: calc(var(--dsh-frame-top-clearance) + 20px);
 }
 
-:global(html[data-platform='darwin'][data-fullscreen]),
-:global(html[data-windows-titlebar][data-fullscreen]) {
+/* macOS hides its traffic lights in fullscreen. The Windows host keeps its
+   caption menu and publishes its height even when the window fills the screen. */
+:global(html[data-platform='darwin'][data-fullscreen]) {
   --dsh-frame-overlay-top: 20px;
   --dsh-frame-chrome-top: 0px;
 }
@@ -172,9 +174,9 @@
   -webkit-app-region: no-drag;
 }
 
-/* Drag handles are frame children (columns clip overflow): an 8px hit strip
-   centered on the column border. The sidebar uses the live grid line rather
-   than easing a second pixel position independently of the track. No
+/* Each drag handle is an 8px hit strip centered on the column border. The
+   left handle belongs to the expanded sidebar landmark and follows its live
+   right edge. The right handle is positioned against the whole frame. No
    handle draws a visible pill: the details column was the only one that did,
    and the right column never had one. The right handle sits above the right
    panel (which states z-index 10) so it stays grabbable when the panel hangs
@@ -256,6 +258,11 @@
 /* Phone navigation reserves only its compact top bar. The main flow uses
    the complete width, and the conversation owns the safe bottom input inset. */
 @media (max-width: 640px) {
+  /* The compact navigation replaces the desktop sidebar under the traffic lights. */
+  :global(html[data-platform='darwin']) {
+    --dsh-frame-chrome-top: var(--dsh-frame-top-clearance);
+  }
+
   .frame[data-mobile-layout] {
     height: var(--dsh-mobile-viewport-height, 100dvh);
     max-height: 100dvh;
