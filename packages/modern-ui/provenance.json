@@ -238,7 +238,7 @@
       "source": "packages/client/ui-conversation/src/client/apply.ts",
       "target": "src/vendor/conversation/client/apply.ts",
       "sourceSha256": "ea62b83128fd24a60252e8d9636c43219e9bdc171c8b88cab2be04081da34ab2",
-      "targetSha256": "2d82025d445adcc87f14fa72315785036cc40cb8fe9e22f2c3ddb5a4d627d36a",
+      "targetSha256": "53794ab1df849cea3a7dcbc10e8d9e20c46b814a388330791e710b17f559c842",
       "adapted": true
     },
     {

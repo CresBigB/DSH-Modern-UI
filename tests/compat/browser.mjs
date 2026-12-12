@@ -679,6 +679,13 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       })
       const closeSidebar = page.getByRole('button', { name: /^(收起右侧边栏|Collapse right sidebar)$/ })
       if (await closeSidebar.count()) await closeSidebar.click()
+      await check('distinct-agent-and-fleet-view-labels', async () => {
+        const label = view => page.locator(`[role="tab"][id$="%22${view}%22%5D-tab"]`).innerText()
+        const agents = await label('agents')
+        const fleet = await label('fleet')
+        assert.ok(agents && fleet && agents !== fleet, 'The Modern agents view and dsh-context fleet need distinct labels')
+        return { agents, fleet }
+      })
       await check('context-real-statistics', async () => {
         await page.getByRole('tab', { name: /^(上下文|Context)$/ }).click()
         await page
@@ -698,6 +705,7 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
         'raw-whitespace-copy-and-answer-navigation',
         'official-feedback-action',
         'sidebar-read-edit-save-and-markdown-fold',
+        'distinct-agent-and-fleet-view-labels',
         'context-real-statistics',
       ])
         report.checks.push({ name, state: 'unverified', reason: 'The real flow prerequisite failed' })

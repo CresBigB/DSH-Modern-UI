@@ -145,6 +145,8 @@
 
 Desktop 不在 npm，canary 覆盖不到。每个 Desktop 版本单独运行 `tests/compat/desktop.mjs` 并补人工清单。历史记录见 [Desktop 0.2.1-rc.5 验收记录](compatibility/desktop-0.2.1-rc.5.md)。
 
+在 Windows Desktop `0.2.2-rc.5` 内通过 CDP 将视口设为 720×820，输入区可见，横向溢出为 0。收起侧栏后，包含导入按钮的控制区右边界为 118 px，原生菜单起点为 126 px。视口缩到 520×740 后，导航从 40 px 高的标题栏下方开始。这里测量的是渲染视口，未拖动原生窗口。与 `dsh-context@0.75.1` 同时启用时，两个视图若都显示「编队」，Modern UI 会将自己的标签改为「子智能体会话」，两者仍可独立选择。
+
 Windows 同时测试多个配置时请留意共享文件。官方 `0.2.2-rc.5` 的 `dsh-client-modules` 用文件修改时间、状态变更时间和长度计算资源版本。实测另一个配置安装和移除同一插件时，pnpm 硬链接的状态变更时间随之变化，Desktop 出现插件脚本 404 和空白窗口，文件内容的 SHA-256 保持不变。桌面验收脚本现在为测试配置使用 pnpm 的复制模式，并为响应读取设定失败超时。实际使用中建议完全退出 Desktop 再安装或移除插件，避免在其他配置同时更改同一插件。
 
 新宿主由每天的 [Upstream canary](../.github/workflows/upstream-canary.yml) 先行验证，通过后按 [CONTRIBUTING.md](../CONTRIBUTING.md#接纳新的官方宿主版本) 加入本表与 `verifiedHosts`。
