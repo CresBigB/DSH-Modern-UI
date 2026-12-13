@@ -58,7 +58,9 @@ const modern = JSON.parse(await readFile(path.join(repo, 'packages/modern-ui/pac
 const environment = { ...process.env, DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1', npm_config_update_notifier: 'false' }
 for (const key of Object.keys(environment))
   if (/API_KEY|ACCESS_TOKEN|AUTH_TOKEN|SECRET_KEY|NODE_PATH|NODE_OPTIONS|ELECTRON_RUN_AS_NODE/i.test(key)) delete environment[key]
-const cliEnvironment = { ELECTRON_RUN_AS_NODE: '1' }
+// Another consumer installing/removing the same tarball can change a hard-linked
+// client's ctime while Desktop is running. DSH includes ctime in its module revision.
+const cliEnvironment = { ELECTRON_RUN_AS_NODE: '1', pnpm_config_package_import_method: 'copy' }
 const redact = text => text.replace(/([?&]token=)[^\s&]+/g, '$1[redacted]')
 const dsh = async (name, args) => {
   const result = await execute(app, [carrier, ...args], {
@@ -273,6 +275,27 @@ try {
         composer: Boolean(document.querySelector('[data-composer-input="true"]')?.getClientRects().length),
       }))
       await capture(page, 'shell-narrow')
+      if (process.platform === 'win32' && embedded.version === '0.2.2-rc.5') {
+        const caption = page.locator('[data-sidebar-caption]')
+        const trigger = caption.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+        await trigger.waitFor({ timeout: 5000 })
+        const controls = await caption.boundingBox()
+        const menu = await page.locator('[data-windows-menu]').boundingBox()
+        assert.ok(controls && menu && controls.x + controls.width <= menu.x, 'Collapsed session actions overlap the Windows menu')
+        narrow.captionRight = controls.x + controls.width
+        narrow.menuLeft = menu.x
+        await trigger.click({ timeout: 5000 })
+        const modal = page.getByRole('dialog').filter({ hasText: 'ZIP' })
+        await modal.waitFor({ timeout: 5000 })
+        await page.keyboard.press('Escape')
+        await modal.waitFor({ state: 'hidden', timeout: 5000 })
+      }
+      await session.send('Emulation.setDeviceMetricsOverride', { width: 520, height: 740, deviceScaleFactor: 0, mobile: false })
+      const navigation = page.locator('[data-mobile-navigation]')
+      await navigation.waitFor({ timeout: 5000 })
+      const top = (await navigation.boundingBox()).y
+      if (shell.windowsTitlebar) assert.ok(top >= parseFloat(shell.titlebarHeight), 'Compact navigation overlaps the Windows menu')
+      narrow.compactNavigationTop = top
       await session.send('Emulation.clearDeviceMetricsOverride')
       return { shell, schemes, narrow }
     })

@@ -7,7 +7,7 @@
  * mid-slide. At the column's actual settle the wide-only content unmounts and the upper
  * controls fade into their final rail positions, without an independent slide.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import {
   FishLogo, IconCloseOutlineRegular, IconAppsAddOutlineRegular,
@@ -26,6 +26,10 @@ import css from './SidebarRoot.module.css'
  * How long the column's scrollbars stay drawn after the pointer leaves it.
  */
 const SCROLLBAR_LINGER_MS = 2000
+
+// Narrow adapter for the newer renderer's HOC dispatch. A host with no
+// registered action returns children unchanged, including the New Session tooltip.
+type RenderSessionAction = (name: 'sidebar.session.action', owner: { wide: boolean }, options: { children: ReactNode }) => ReactNode
 
 type PanelRowProps =
   Pick<SidebarPanelMetadata, 'id' | 'label'>
@@ -107,6 +111,7 @@ function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntr
 export function SidebarRoot({
   useModernViewport,
   buildVersion: installedVersion,
+  sessionActions,
   collapsed,
   width,
   startSession,
@@ -293,7 +298,8 @@ export function SidebarRoot({
       <button
         type="button"
         className={css.newSession}
-        aria-label={t('session.new.label')}
+        data-sidebar-new-session=""
+        aria-label={wide ? undefined : t('session.new.label')}
         aria-keyshortcuts={newShortcut?.aria}
         onClick={openNewSession}
       >
@@ -311,6 +317,11 @@ export function SidebarRoot({
       </button>
     </Tooltip>
   )
+  const sessionRow = canStartSession && sessionActions ? (
+    <div className={css.newSessionRow}>
+      {(renderSlot as typeof renderSlot & RenderSessionAction)('sidebar.session.action', { wide }, { children: newSession })}
+    </div>
+  ) : newSession
 
   return (
     <>
@@ -318,7 +329,7 @@ export function SidebarRoot({
       {windowsCaption && (
         <div className={css.windowsCaption} data-sidebar-caption>
           {toggle}
-          {collapsed && newSession}
+          {collapsed && (wide ? newSession : sessionRow)}
         </div>
       )}
       {mobile && (!collapsed || !settled) && <div className={css.mobileBackdrop} data-open={!collapsed || undefined} aria-hidden="true" onClick={closeMobileDrawer} />}
@@ -406,7 +417,7 @@ export function SidebarRoot({
 
         {/* Cloud-Monitor .nav-list for New Session & Panels */}
         <nav className={css.panelList} aria-label={t('panels.label')}>
-          {!(windowsCaption && !wide) && newSession}
+          {!(windowsCaption && !wide) && sessionRow}
 
           {panels.filter(({ id }) => id === FIXED_PANEL_ID || !unpinned.includes(id)).map(({ id, label }) => (
             <PanelRow

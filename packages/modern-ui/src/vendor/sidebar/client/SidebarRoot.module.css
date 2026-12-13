@@ -148,7 +148,7 @@
   padding: 0;
 }
 
-:global([data-windows-titlebar]) .root:not(.collapsed) .newSession {
+:global([data-windows-titlebar]) .root:not(.collapsed) .panelList > :is(.newSession, .newSessionRow) {
   margin-top: 8px;
   margin-left: 0;
 }
@@ -161,6 +161,12 @@
 
 :global(html[data-windows-titlebar]:has([data-sidebar-collapsed='true'])) {
   --dsh-windows-menu-start: 84px;
+}
+
+/* Reserve the extra 6px gap + 36px compact action only when the host actually
+   renders it. An empty HOC or a peer without import access costs no space. */
+:global(html[data-windows-titlebar]:has([data-sidebar-caption] [data-slot='sidebar.session.action'] button:not([data-sidebar-new-session]))) {
+  --dsh-windows-menu-start: 126px;
 }
 
 .windowsCaption .toggle,
@@ -417,6 +423,23 @@
   flex-direction: column;
   gap: 3px;
   margin-bottom: 4px;
+}
+
+/* Optional host actions share the row without becoming part of the New Session target. */
+.newSessionRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.root:not(.collapsed) .newSessionRow .newSession {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.collapsed .newSessionRow {
+  flex-direction: column;
 }
 
 /* Cloud-Monitor .nav-item (New Session + Panel rows) */

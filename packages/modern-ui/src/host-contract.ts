@@ -30,6 +30,17 @@ export function hostReleaseVersion(ctx: Context): string | undefined {
 }
 
 /**
+ * The New Session action became a public HOC slot in 0.2.2-rc.3. Older renderers
+ * may not understand the slot kind at all, so gate both declaration and dispatch.
+ */
+export function hostSupportsSessionActions(version: string | undefined): boolean {
+  const match = version?.match(/^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
+  if (!match) return false
+  const patch = Number(match[1])
+  return patch > 2 || (patch === 2 && (match[2] === undefined || Number(match[2]) >= 3))
+}
+
+/**
  * Map a Host release version onto its attachment read protocol.
  * @param version - official release version, e.g. `0.2.1-rc.4` or `0.2.2-rc.1`.
  * @returns the protocol, or undefined for a missing or unparseable version.

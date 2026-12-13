@@ -4,6 +4,7 @@ import {
   bindHostContract,
   hostReleaseVersion,
   hostReportsParentAvailability,
+  hostSupportsSessionActions,
   parentAvailability,
   readImageAttachment,
 } from '../../packages/modern-ui/src/host-contract.ts'
@@ -44,6 +45,22 @@ describe('host release version', () => {
   it('is undefined without a published release', () => {
     expect(hostReleaseVersion({ get: () => ({ manifest: {} }) } as never)).toBeUndefined()
     expect(hostReleaseVersion({ get: () => undefined } as never)).toBeUndefined()
+  })
+})
+
+describe('New Session action slot', () => {
+  it.each([
+    [undefined, false],
+    ['dev', false],
+    ['0.2.1-rc.5', false],
+    ['0.2.2-rc.2', false],
+    ['0.2.2-rc.3', true],
+    ['0.2.2-rc.5+build.1', true],
+    ['0.2.2-rc.10', true],
+    ['0.2.2', true],
+    ['0.2.3', true],
+  ])('only dispatches on a supporting host %s', (version, supported) => {
+    expect(hostSupportsSessionActions(version)).toBe(supported)
   })
 })
 

@@ -292,6 +292,35 @@ test('idle anchor polling reads one rect per frame without repeated menu measure
     await context.close()
   }
 })
+test('model settings keep focus and stay open on legacy and late IME keys', async () => {
+  const { context, page } = await fixture({ fieldsOnly: true })
+  try {
+    const trigger = page.locator('[aria-haspopup="menu"]')
+    await trigger.click()
+    const field = page.locator('#only-field')
+    await field.focus()
+    const handled = await field.evaluate(el => {
+      const keydown = (key, options = {}) => !el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }))
+      const legacy = keydown('Tab', { keyCode: 229 })
+      const stayedFocused = el === document.activeElement
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
+      const native = keydown('Escape', { isComposing: true })
+      el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+      const late = keydown('Escape')
+      el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }))
+      return { legacy, stayedFocused, native, late }
+    })
+    assert.deepEqual(handled, { legacy: false, stayedFocused: true, native: false, late: false })
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'true')
+    assert.equal(await field.evaluate(el => el === document.activeElement), true)
+    await page.keyboard.press('Escape')
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(await trigger.evaluate(el => el === document.activeElement), true)
+  } finally {
+    await context.close()
+  }
+})
+
 test('plain input-only rows admit Tab from the panel and allow normal Escape dismissal', async () => {
   const { context, page } = await fixture({ fieldsOnly: true })
   try {

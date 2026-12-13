@@ -221,6 +221,12 @@ export function apply(ctx: Context, config: Config = Config({})): void {
         label: resolveSlotLabel(entry.options.label) ?? entry.options.id,
       })
     }
+    // dsh-context's optional fleet view uses the same Chinese label as our
+    // agents view. Keep both identities and disambiguate only a real collision.
+    const agents = tabs.find(tab => tab.id === 'agents')
+    if (agents && tabs.some(tab => tab.id === 'fleet' && tab.label === agents.label)) {
+      agents.label = ctx.locale.bind('modern-subagent')('tree.aria')
+    }
     return tabs
   }
   const activateView = (sessionId: SessionId, preferred: string | null): void => {

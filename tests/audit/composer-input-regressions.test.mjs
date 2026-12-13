@@ -361,8 +361,8 @@ test('untouched automatic recovery is atomic; an attachment-only newer draft blo
 
 // The real Enter gesture: a DOM keydown on the mounted root reaches the composer keymap as a Lexical command,
 // so submit() runs inside an editor update and the post-send clear is a nested, deferred update.
-function enterFixture() {
-  const fixture = shellFixture()
+function enterFixture(deps) {
+  const fixture = shellFixture(deps)
   const host = document.createElement('div')
   host.contentEditable = 'true'
   document.body.append(host)
@@ -385,6 +385,7 @@ function enterFixture() {
   const offKeymap = installDraftKeymap(fixture.shell.editor, fixture.shell, gate)
   return {
     ...fixture,
+    host,
     enter: () => key(host, 'Enter', { code: 'Enter', keyCode: 13 }),
     close() {
       offKeymap()
@@ -393,6 +394,27 @@ function enterFixture() {
     },
   }
 }
+
+test('composer Escape leaves the popup open during IME cancellation and closes it afterward', async () => {
+  let dismissals = 0
+  const { host, close } = enterFixture({
+    popup: () => ({
+      dismiss() {
+        dismissals += 1
+      },
+    }),
+  })
+  try {
+    const pressEscape = options => key(host, 'Escape', { code: 'Escape', keyCode: 27, ...options })
+    assert.equal(pressEscape({ isComposing: true }).defaultPrevented, false)
+    assert.equal(pressEscape({ keyCode: 229 }).defaultPrevented, false)
+    assert.equal(dismissals, 0)
+    pressEscape()
+    assert.equal(dismissals, 1)
+  } finally {
+    close()
+  }
+})
 
 test('an Enter-key send recovers into its own untouched empty draft like a clicked send; an empty Enter is not an edit', async () => {
   const { shell, sends, enter, close } = enterFixture()

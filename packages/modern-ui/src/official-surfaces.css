@@ -21,6 +21,19 @@
    - Animations are switched off under prefers-reduced-motion.
    - No colored side stripes. */
 
+/* ui-open-in-app: WCAG minimum target size for the compact directory split
+   button in the session header. Use the owner's data-* hooks, and let the
+   bordered wrapper grow around its two 24px targets. The scoped selectors
+   outrank OpenTargetButton.module.css's single-class rules. */
+[data-conversation-header-utilities] [data-open-target="directory"][data-size="compact"] {
+  height: auto;
+}
+
+[data-conversation-header-utilities] [data-open-target="directory"][data-size="compact"] > button {
+  box-sizing: border-box;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
 
 /* ==========================================================================
    ui-input-trigger: the "/" and "@" completion menu.

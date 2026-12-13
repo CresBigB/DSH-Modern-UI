@@ -98,6 +98,37 @@ test('menu input keeps editing keys and IME; Tab closes inside a modal without e
     await page.close()
   }
 })
+test('question answers keep IME confirmation in the field, then ordinary Enter advances', async () => {
+  const { page, errors } = await fixture('questions', { flow: true })
+  try {
+    const group = page.getByRole('group', { name: 'Choose a color' })
+    const field = group.getByRole('textbox')
+    await field.fill('蓝色')
+    await page.keyboard.press('Shift+Enter')
+    await page.keyboard.insertText('浅色')
+    assert.equal(await field.inputValue(), '蓝色\n浅色')
+    const handled = await field.evaluate(el => {
+      const enter = options => !el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...options }))
+      const native = enter({ isComposing: true })
+      const legacy = enter({ keyCode: 229 })
+      el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+      const late = enter({})
+      return { native, legacy, late }
+    })
+    // After compositionend the browser otherwise inserts a stray newline.
+    assert.deepEqual(handled, { native: false, legacy: false, late: true })
+    assert.equal(await group.getByRole('textbox', { name: 'Choose a color' }).count(), 1)
+    assert.equal(await field.evaluate(el => el === document.activeElement), true)
+    // The confirming event has passed. An Enter outside the composition window advances.
+    await page.waitForTimeout(75)
+    await page.keyboard.press('Enter')
+    await page.getByRole('group', { name: 'Next question' }).waitFor()
+    assert.equal(await page.evaluate(() => window.progress.drafts[0].custom), '蓝色\n浅色')
+    assert.deepEqual(errors, [])
+  } finally {
+    await page.close()
+  }
+})
 test('single answers remain native buttons and advance only on activation; recorded answers stay disabled', async () => {
   const { page, errors } = await fixture('questions', { flow: true })
   try {

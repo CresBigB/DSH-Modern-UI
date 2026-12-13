@@ -91,6 +91,18 @@ async function fixture(props = {}, options = {}) {
   await page.locator('[aria-haspopup="dialog"]').waitFor()
   return { context, page }
 }
+test('the trigger accessible name follows the visible provider label and reasoning level', async () => {
+  const { page, context } = await fixture({ label: 'Custom model', reasoning: true })
+  try {
+    const trigger = page.locator('[aria-haspopup="dialog"]')
+    assert.equal(await trigger.locator('[data-model-id]').innerText(), 'Custom model')
+    // The decorative provider monogram is intentionally excluded from the name.
+    assert.equal(await page.getByRole('button', { name: 'menu.aria Custom model effort.short.medium', exact: true }).count(), 1)
+  } finally {
+    await context.close()
+  }
+})
+
 const record = page =>
   page.evaluate(async () => {
     const start = performance.now(),

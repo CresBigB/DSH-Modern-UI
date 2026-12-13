@@ -79,7 +79,7 @@ Or disable the **whole** `@iroha1145/dsh-modern-ui` bundle in Plugin Management 
    ```
 3. Reopen Desktop. To uninstall, use `remove` instead of `add` and restart Desktop again.
 
-While Modern UI is on, Desktop's first-run onboarding is recorded as skipped. Native features such as file drag-out, multiple windows and *Open In…* are not verified yet; see the [Desktop acceptance record](docs/compatibility/desktop-0.2.1-rc.5.md).
+While Modern UI is on, Desktop's first-run onboarding is recorded as skipped. Native file drag-out, multiple windows and *Open In…* still need verification. See the [Desktop acceptance record](docs/compatibility.md#官方-desktop).
 
 ## Features
 
