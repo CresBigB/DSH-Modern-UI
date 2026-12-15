@@ -29,6 +29,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     'modern-reasoning': keyof typeof reasoningLocale.zh
   }
   interface SlotMap {
+    /** The host's Session panel mounts here; older hosts leave the seat empty. */
+    'conversation.chat.aside': { kind: 'single'; scope: 'session' }
     /** Code-fence presenters select from authored content; the standard CodeBlock has priority 100. */
     'conversation.chat.message.code': { kind: 'chain'; scope: 'session'; owner: MessageCodeOwnerProps }
     /**

@@ -9,6 +9,7 @@ import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { crc32, deflateSync } from 'node:zlib'
 import { providerId, firstAnswer, laterAnswer } from './fixtures/scenario.mjs'
+import { checkSessionPanel } from './session-panel.mjs'
 import { packFixture } from './pack-fixture.mjs'
 
 const execute = promisify(execFile)
@@ -761,6 +762,12 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
       assert.equal(owner.draggable, 'true', JSON.stringify(owner))
       return { ...decoded, ...owner }
     })
+    if (state.officialSource?.version === '0.3.0-rc.2') {
+      await check('host-session-panel', async () => {
+        await send('COMPAT_PANEL')
+        await checkSessionPanel(page)
+      })
+    }
     await check('real-stream-stop-cancellation', async () => {
       await send('COMPAT_STOP')
       await page

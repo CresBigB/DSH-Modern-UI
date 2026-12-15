@@ -26,6 +26,7 @@ async function* text(text, signal, slow = false) {
 
 class CompatibilityAdapter extends LlmAdapter {
   stages = new Map()
+  panelSessions = new Set()
   constructor(ctx) { super(); this.ctx = ctx }
   providerInfo() { return { id: providerId, name: 'Compatibility local provider' } }
   async listModels() { return ['compat-balanced', 'compat-fast'].map(id => ({ provider: providerId, id, name: id, inputModalities: ['text', 'image'] })) }
@@ -38,6 +39,22 @@ class CompatibilityAdapter extends LlmAdapter {
     if (options.purpose) {
       yield* text('Compatibility ' + (JSON.stringify(options.messages).match(/COMPAT_[A-Z]+/)?.[0] ?? 'session'), options.signal)
       yield { type: 'finish', reason: { kind: 'stop' } }; return
+    }
+    if (prompt === 'COMPAT_PANEL' && !this.panelSessions.has(options.sessionId)) {
+      this.panelSessions.add(options.sessionId)
+      // Exercise the real session-owned registry without relying on a platform shell or sandbox helper.
+      this.ctx.get('jobs').start({
+        owner: options.sessionId, kind: 'compat', label: 'Panel background test',
+        run(handle) {
+          handle.append('PANEL_JOB_OK\n')
+          return { cancel() {}, done: Promise.resolve({ status: 'completed' }) }
+        },
+      })
+      const args = { name: 'panel-test', description: 'Panel smoke test', prompt: 'Answer with OK.' }
+      const block = { type: 'tool-call', id: 'panel-' + randomUUID(), name: 'subagent', arguments: JSON.stringify(args) }
+      yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+      yield { type: 'block-end', index: 0, block }
+      yield { type: 'finish', reason: { kind: 'tool-calls' } }; return
     }
     if (prompt.includes('COMPAT_STOP')) {
       yield { type: 'block-start', index: 0, blockType: 'text' }
