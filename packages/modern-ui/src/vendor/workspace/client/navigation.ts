@@ -401,7 +401,9 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     beforeOpen?: (sessionId: SessionId) => void,
   ): void {
     signal.throwIfAborted()
-    const reference = this.sessions.retain(target, { source: 'mainView' })
+    // Newer hosts only assemble a conversation while a visible view retains this facet.
+    const view = { source: 'mainView', facets: { conversation: true } } as const
+    const reference = this.sessions.retain(target, view)
     try {
       signal.throwIfAborted()
       beforeOpen?.(reference.sessionId)
@@ -470,4 +472,3 @@ function recentWorkspace(
 }
 
 export { UiWorkspaceService }
-

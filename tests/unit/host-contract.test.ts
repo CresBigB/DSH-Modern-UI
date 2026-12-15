@@ -59,6 +59,7 @@ describe('New Session action slot', () => {
     ['0.2.2-rc.10', true],
     ['0.2.2', true],
     ['0.2.3', true],
+    ['0.3.0-rc.2', true],
   ])('only dispatches on a supporting host %s', (version, supported) => {
     expect(hostSupportsSessionActions(version)).toBe(supported)
   })

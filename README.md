@@ -17,6 +17,10 @@
 
 </div>
 
+> **CresBigB 兼容分支 · DSH 0.3.0-rc.2**：基于上游 v0.1.26，另行适配此预发布版本。下方 npm 和发行版链接仍指向上游，不包含本分支修改。请使用 Node.js 24 在本分支根目录依次运行 `npm ci`、`npm run build`、`npm run pack:plugin`，使用 `.artifacts/` 下生成的 `.tgz` 本地包。
+>
+> 已在隔离的 Windows Web 宿主上用本地模拟模型验证界面加载、模型切换和消息收发。未运行完整上游兼容矩阵，因此安装器仍将 rc.2 标为 `unverified`，不会自动附加社区插件。
+
 <p align="center">
   <img src="docs/assets/readme/conversation-light.webp" width="1200" alt="对话页：思考过程分组、工具调用卡片与内联代码改动">
 </p>

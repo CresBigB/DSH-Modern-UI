@@ -34,6 +34,7 @@ export function hostReleaseVersion(ctx: Context): string | undefined {
  * may not understand the slot kind at all, so gate both declaration and dispatch.
  */
 export function hostSupportsSessionActions(version: string | undefined): boolean {
+  if (version?.startsWith('0.3.0-rc.')) return true
   const match = version?.match(/^0\.2\.(\d+)(?:-rc\.(\d+))?(?:\+[-\w.]+)?$/)
   if (!match) return false
   const patch = Number(match[1])
