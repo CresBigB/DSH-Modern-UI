@@ -892,7 +892,7 @@
       "source": "packages/client/ui-intelligent-ui/src/client/locales.ts",
       "target": "src/vendor/intelligent/client/locales.ts",
       "sourceSha256": "46b05428e5dd7446004d066cdbc5cc4cd1eabade373b0b6ade4b687048317dc5",
-      "targetSha256": "321fa9efeb2cfe541fd779f524e9435b468282b148b2765abd0e67120db26209",
+      "targetSha256": "0e4a1b88b2c003f20f7c3c3996d8efb2ff3c101ea8a2bfddba9790b88526804a",
       "adapted": true
     },
     {
@@ -3731,7 +3731,7 @@
     },
     {
       "target": "src/vendor/intelligent/client/openui-source.ts",
-      "targetSha256": "2ab9df1ded68c9075f819c7c1109de47c6174b5f5e75d45468934ead985a0195",
+      "targetSha256": "107835de5339bf615fb2efc6d6fefd91d8748efd7b8d446c96fc5c7f2332b2b5",
       "description": "Original pure helpers for openui-lang fences: which bodies render, whether a reply holds a complete fence, the parse size bound, and the text a @ToAssistant click sends."
     },
     {
