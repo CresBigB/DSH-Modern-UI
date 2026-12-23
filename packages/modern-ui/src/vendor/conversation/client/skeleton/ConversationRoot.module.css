@@ -8,6 +8,11 @@
   background: var(--page, var(--dsw-alias-bg-base));
 }
 
+/* Negative frame layers paint above the page; active popovers must still escape the column. */
+.root[data-phase='hero'] {
+  isolation: isolate;
+}
+
 .header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -431,7 +436,7 @@
 
 /* The panel requests a reserve even in a narrow pane. Match its dock probe:
    shift the centered transcript and composer only if the whole reserve fits. */
-.body:not(.embeddedBody) > .scrollBody:has([data-session-panel-reserve]) {
+.mainScrollBody:has([data-session-panel-reserve]) {
   --spare: calc(var(--dsh-conversation-viewport-width) - var(--dsh-chat-content-width));
   --room: calc(var(--spare) - var(--dsh-composer-side-clearance) - 16px - var(--dsh-chat-end-reserve, 0px));
   --dsh-chat-end-inset: clamp(0px,

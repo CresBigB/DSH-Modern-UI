@@ -136,6 +136,20 @@
 | — | `0.3.0-alpha.1` | 开发通道，超出当前宿主范围。官方渲染器使用 React 19，Cordis 和 Schemastery 使用 alpha 版本，与当前 peers 不匹配。仅核对发布包和公开接口，未做运行时验收。见 [#93](https://github.com/iroha1145/DSH-Modern-UI/issues/93) | — | 2026-12-12 |
 | — | `0.2.2-alpha.2` | 已知不兼容：Cordis/Schemastery alpha peers 与插件 peers 不匹配，安装器拒绝 | — | 2026-10-30 |
 
+### 用户消息与侧栏扩展
+
+`0.3.0-rc.2` 的普通用户消息支持 `conversation.chat.user.before` 和 `conversation.chat.user-actions`。操作按钮由扩展提供，只有已取得消息 ID 的普通用户消息会调用操作列表。Modern UI 不依赖 Rewind，也不负责回退或还原工作区文件。
+
+在展开的侧栏中，悬停或用键盘聚焦可取消固定的入口，点图钉即可将它移入「更多」。在「更多」中用图钉重新固定；「插件」入口始终保留。图标和行尾内容分别通过 `sidebar.panel.icon`、`sidebar.panel.trailing` 渲染，固定状态仍由原来的侧栏存储管理。
+
+### 会话内容和工作区通知扩展
+
+在 `0.3.0-rc.2` 上，`conversation.hero.frame` 包裹对话滚动区，只有非嵌入式首页启用首页装饰。`conversation.input.placeholder` 可按会话提供空输入框提示；没有扩展接管时使用原提示，不覆盖正在编辑的文本或排队提示。
+
+`conversation.chat.markdown.fence` 按代码块语言分发。扩展可包装或替换内容，例如官方操作卡片扩展会隐藏 `action-card` 源码。普通代码、公式、差异和 Modern UI 的交互内容仍按各自的规则显示。
+
+工作区按通知类型调用 `workspace.toast`，扩展可以通过 `workspace.toast.content` 复用 Modern UI 的外观、操作按钮和关闭行为。这些接口只负责显示，不会自动执行卡片操作或批量归档会话。
+
 ### 官方导入入口
 
 `0.2.2-rc.3` 至 `0.2.2-rc.5` 和 `0.3.0-rc.2` 提供 `sidebar.session.action`。启用官方的可选导入插件后，有相应权限的用户可以在「新会话」旁打开导入窗口。文件选择、权限检查和导入过程仍由官方插件处理。旧宿主保留原来的新会话按钮，无需开启导入。
