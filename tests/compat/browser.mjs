@@ -591,13 +591,28 @@ export async function runBrowserChecks({ state, output, executablePath, checkHos
     })
     if (checkImport) {
       await check('official-import-session-action', async () => {
-        const trigger = page.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+        // 0.3.0-rc.2 moved the official entry from beside "New session" to General settings > Data.
+        const inSettings = state.officialSource?.version === '0.3.0-rc.2'
+        const sidebarTrigger = page.getByRole('button', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+        if (inSettings) {
+          assert.equal(await sidebarTrigger.count(), 0)
+          await settings()
+          await page.getByRole('button', { name: /^(通用设置|General)$/ }).click()
+        }
+        const trigger = inSettings ? page.getByRole('dialog').getByRole('button', { name: /^(导入|Import)$/ }) : sidebarTrigger
         await trigger.press('Enter')
-        const dialog = page.getByRole('dialog').filter({ hasText: 'ZIP' })
+        // The settings row mentions ZIP too, so there the dialog is told apart by its title.
+        const dialog = inSettings
+          ? page.getByRole('dialog', { name: /^(导入 DeepSeek 会话|Import DeepSeek chats)$/ })
+          : page.getByRole('dialog').filter({ hasText: 'ZIP' })
         await dialog.waitFor()
         await page.keyboard.press('Escape')
         await dialog.waitFor({ state: 'hidden' })
         assert.ok(await trigger.evaluate(element => element === document.activeElement), 'Import trigger must regain focus')
+        if (inSettings) {
+          await page.keyboard.press('Escape')
+          await page.getByRole('dialog').waitFor({ state: 'hidden' })
+        }
       })
     }
     await check('model-selection-reasoning-and-public-label', async () => {
